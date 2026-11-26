@@ -1,6 +1,12 @@
-const campoPesquisa = document.getElementById("pesquisaProduto");
-const tabelaConsulta = document.getElementById("tabelaConsulta");
-const nenhumProduto = document.getElementById("nenhumProduto");
+const campoPesquisa =
+    document.getElementById("pesquisaProduto");
+
+const tabelaConsulta =
+    document.getElementById("tabelaConsulta");
+
+const nenhumProduto =
+    document.getElementById("nenhumProduto");
+
 
 let produtos = [];
 
@@ -11,9 +17,11 @@ let produtos = [];
 
 function definirStatus(quantidade) {
 
-    const quantidadeNumerica = Number(quantidade);
+    const quantidadeNumerica =
+        Number(quantidade);
 
     if (quantidadeNumerica <= 10) {
+
         return {
             texto: "Baixo",
             classe: "status-baixo"
@@ -40,9 +48,11 @@ function formatarData(data) {
     // O SQLite retorna:
     // YYYY-MM-DD HH:MM:SS
 
-    const parteData = data.split(" ")[0];
+    const parteData =
+        data.split(" ")[0];
 
-    const partes = parteData.split("-");
+    const partes =
+        parteData.split("-");
 
     if (partes.length !== 3) {
         return data;
@@ -74,41 +84,59 @@ function exibirConsulta(lista) {
 
     nenhumProduto.textContent = "";
 
-    lista.forEach(function (produto) {
 
-        const status =
-            definirStatus(produto.quantidade);
+    lista.forEach(
+        function (produto) {
 
-        const linha =
-            document.createElement("tr");
+            const status =
+                definirStatus(
+                    produto.quantidade
+                );
 
-        linha.innerHTML = `
-            <td>${produto.nome || ""}</td>
+            const linha =
+                document.createElement("tr");
 
-            <td>${produto.quantidade ?? 0}</td>
+            linha.innerHTML = `
 
-            <td>${produto.unidade || ""}</td>
+                <td>
+                    ${produto.nome || ""}
+                </td>
 
-            <td>
-                ${formatarData(
-                    produto.ultima_atualizacao
-                )}
-            </td>
+                <td>
+                    ${produto.quantidade ?? 0}
+                </td>
 
-            <td>
-                <span class="${status.classe}">
-                    ${status.texto}
-                </span>
-            </td>
-        `;
+                <td>
+                    ${produto.unidade || ""}
+                </td>
 
-        tabelaConsulta.appendChild(linha);
-    });
+                <td>
+                    ${formatarData(
+                        produto.ultima_atualizacao
+                    )}
+                </td>
+
+                <td>
+
+                    <span class="${status.classe}">
+
+                        ${status.texto}
+
+                    </span>
+
+                </td>
+            `;
+
+            tabelaConsulta.appendChild(
+                linha
+            );
+        }
+    );
 }
 
 
 // ======================================================
-// BUSCAR PRODUTOS NA API
+// BUSCAR PRODUTOS NA API COM AXIOS
 // ======================================================
 
 async function carregarProdutos() {
@@ -118,24 +146,20 @@ async function carregarProdutos() {
 
     try {
 
-        const resposta = await fetch(
-            "/api/produtos"
+        const resposta =
+            await api.get(
+                "/produtos"
+            );
+
+        const dados =
+            resposta.data;
+
+        produtos =
+            dados.produtos || [];
+
+        exibirConsulta(
+            produtos
         );
-
-        const dados = await resposta.json();
-
-        if (!resposta.ok) {
-
-            nenhumProduto.textContent =
-                dados.mensagem ||
-                "Erro ao carregar produtos.";
-
-            return;
-        }
-
-        produtos = dados.produtos || [];
-
-        exibirConsulta(produtos);
 
     } catch (erro) {
 
@@ -143,6 +167,20 @@ async function carregarProdutos() {
             "Erro ao consultar produtos:",
             erro
         );
+
+
+        if (
+            erro.response &&
+            erro.response.data &&
+            erro.response.data.mensagem
+        ) {
+
+            nenhumProduto.textContent =
+                erro.response.data.mensagem;
+
+            return;
+        }
+
 
         nenhumProduto.textContent =
             "Não foi possível conectar à API.";
@@ -156,12 +194,14 @@ async function carregarProdutos() {
 
 campoPesquisa.addEventListener(
     "input",
+
     function () {
 
         const termo =
             campoPesquisa.value
                 .toLowerCase()
                 .trim();
+
 
         const resultados =
             produtos.filter(
@@ -175,7 +215,10 @@ campoPesquisa.addEventListener(
                 }
             );
 
-        exibirConsulta(resultados);
+
+        exibirConsulta(
+            resultados
+        );
     }
 );
 

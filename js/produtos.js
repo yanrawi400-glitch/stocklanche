@@ -56,6 +56,33 @@ function mostrarMensagem(
 
 
 // ======================================================
+// TRATAMENTO DE ERROS DA API
+// ======================================================
+
+function obterMensagemErro(
+    erro,
+    mensagemPadrao
+) {
+
+    if (
+        erro.response &&
+        erro.response.data &&
+        erro.response.data.mensagem
+    ) {
+
+        return erro.response.data.mensagem;
+    }
+
+    if (erro.response) {
+
+        return mensagemPadrao;
+    }
+
+    return "Não foi possível conectar à API.";
+}
+
+
+// ======================================================
 // EXIBIR PRODUTOS
 // ======================================================
 
@@ -161,7 +188,7 @@ function exibirProdutos() {
 
 
 // ======================================================
-// CARREGAR PRODUTOS
+// CARREGAR PRODUTOS COM AXIOS
 // ======================================================
 
 async function carregarProdutos() {
@@ -169,23 +196,12 @@ async function carregarProdutos() {
     try {
 
         const resposta =
-            await fetch(
-                "/api/produtos"
+            await api.get(
+                "/produtos"
             );
 
         const dados =
-            await resposta.json();
-
-        if (!resposta.ok) {
-
-            mostrarMensagem(
-                dados.mensagem ||
-                "Erro ao carregar produtos.",
-                "erro"
-            );
-
-            return;
-        }
+            resposta.data;
 
         produtos =
             dados.produtos || [];
@@ -194,10 +210,16 @@ async function carregarProdutos() {
 
     } catch (erro) {
 
-        console.error(erro);
+        console.error(
+            "Erro ao carregar produtos:",
+            erro
+        );
 
         mostrarMensagem(
-            "Não foi possível conectar à API.",
+            obterMensagemErro(
+                erro,
+                "Erro ao carregar produtos."
+            ),
             "erro"
         );
     }
@@ -269,7 +291,7 @@ function iniciarEdicao(id) {
 
 
 // ======================================================
-// MOVIMENTAÇÃO
+// MOVIMENTAÇÃO DE ESTOQUE COM AXIOS
 // ======================================================
 
 async function movimentarProduto(
@@ -283,7 +305,6 @@ async function movimentarProduto(
                 Number(item.id) ===
                 Number(id)
         );
-
 
     if (!produto) {
 
@@ -334,54 +355,34 @@ async function movimentarProduto(
     try {
 
         const resposta =
-            await fetch(
-                `/api/produtos/${id}/${tipo}`,
+            await api.post(
+                `/produtos/${id}/${tipo}`,
                 {
-                    method: "POST",
-
-                    headers: {
-                        "Content-Type":
-                            "application/json"
-                    },
-
-                    body:
-                        JSON.stringify({
-                            quantidade
-                        })
+                    quantidade: quantidade
                 }
             );
 
-
         const dados =
-            await resposta.json();
-
-
-        if (!resposta.ok) {
-
-            mostrarMensagem(
-                dados.mensagem ||
-                "Erro ao movimentar estoque.",
-                "erro"
-            );
-
-            return;
-        }
-
+            resposta.data;
 
         mostrarMensagem(
             dados.mensagem
         );
 
-
         await carregarProdutos();
-
 
     } catch (erro) {
 
-        console.error(erro);
+        console.error(
+            "Erro ao movimentar estoque:",
+            erro
+        );
 
         mostrarMensagem(
-            "Não foi possível conectar à API.",
+            obterMensagemErro(
+                erro,
+                "Erro ao movimentar estoque."
+            ),
             "erro"
         );
     }
@@ -389,7 +390,7 @@ async function movimentarProduto(
 
 
 // ======================================================
-// EXCLUIR
+// EXCLUIR PRODUTO COM AXIOS
 // ======================================================
 
 async function excluirProduto(id) {
@@ -400,7 +401,6 @@ async function excluirProduto(id) {
                 Number(item.id) ===
                 Number(id)
         );
-
 
     if (!produto) {
         return;
@@ -421,42 +421,31 @@ async function excluirProduto(id) {
     try {
 
         const resposta =
-            await fetch(
-                `/api/produtos/${id}`,
-                {
-                    method: "DELETE"
-                }
+            await api.delete(
+                `/produtos/${id}`
             );
-
 
         const dados =
-            await resposta.json();
-
-
-        if (!resposta.ok) {
-
-            mostrarMensagem(
-                dados.mensagem ||
-                "Erro ao excluir produto.",
-                "erro"
-            );
-
-            return;
-        }
-
+            resposta.data;
 
         mostrarMensagem(
             dados.mensagem
         );
 
-
         await carregarProdutos();
-
 
     } catch (erro) {
 
+        console.error(
+            "Erro ao excluir produto:",
+            erro
+        );
+
         mostrarMensagem(
-            "Não foi possível conectar à API.",
+            obterMensagemErro(
+                erro,
+                "Erro ao excluir produto."
+            ),
             "erro"
         );
     }
@@ -464,7 +453,7 @@ async function excluirProduto(id) {
 
 
 // ======================================================
-// CADASTRO E EDIÇÃO
+// CADASTRO E EDIÇÃO COM AXIOS
 // ======================================================
 
 produtoForm.addEventListener(
@@ -507,77 +496,49 @@ produtoForm.addEventListener(
         }
 
 
+        const dadosProduto = {
+            nome: nome,
+            descricao: descricao,
+            unidade: unidade,
+            quantidade: quantidade
+        };
+
+
         try {
 
             let resposta;
 
 
-            // EDITAR
+            // ==================================================
+            // EDITAR PRODUTO
+            // ==================================================
+
             if (
                 produtoEmEdicao !== null
             ) {
 
                 resposta =
-                    await fetch(
-                        `/api/produtos/${produtoEmEdicao}`,
-                        {
-                            method: "PUT",
-
-                            headers: {
-                                "Content-Type":
-                                    "application/json"
-                            },
-
-                            body:
-                                JSON.stringify({
-                                    nome,
-                                    descricao,
-                                    unidade,
-                                    quantidade
-                                })
-                        }
+                    await api.put(
+                        `/produtos/${produtoEmEdicao}`,
+                        dadosProduto
                     );
 
             } else {
 
-                // CADASTRAR
+                // ==============================================
+                // CADASTRAR PRODUTO
+                // ==============================================
+
                 resposta =
-                    await fetch(
-                        "/api/produtos",
-                        {
-                            method: "POST",
-
-                            headers: {
-                                "Content-Type":
-                                    "application/json"
-                            },
-
-                            body:
-                                JSON.stringify({
-                                    nome,
-                                    descricao,
-                                    unidade,
-                                    quantidade
-                                })
-                        }
+                    await api.post(
+                        "/produtos",
+                        dadosProduto
                     );
             }
 
 
             const dados =
-                await resposta.json();
-
-
-            if (!resposta.ok) {
-
-                mostrarMensagem(
-                    dados.mensagem ||
-                    "Erro na operação.",
-                    "erro"
-                );
-
-                return;
-            }
+                resposta.data;
 
 
             limparFormulario();
@@ -591,10 +552,16 @@ produtoForm.addEventListener(
 
         } catch (erro) {
 
-            console.error(erro);
+            console.error(
+                "Erro na operação de produto:",
+                erro
+            );
 
             mostrarMensagem(
-                "Não foi possível conectar à API.",
+                obterMensagemErro(
+                    erro,
+                    "Erro na operação."
+                ),
                 "erro"
             );
         }
@@ -603,7 +570,7 @@ produtoForm.addEventListener(
 
 
 // ======================================================
-// BOTÕES
+// BOTÕES DA TABELA
 // ======================================================
 
 listaProdutos.addEventListener(
@@ -666,7 +633,7 @@ listaProdutos.addEventListener(
 
 
 // ======================================================
-// CANCELAR
+// CANCELAR EDIÇÃO
 // ======================================================
 
 btnCancelar.addEventListener(

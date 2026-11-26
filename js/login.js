@@ -1,81 +1,189 @@
-const loginForm = document.getElementById("loginForm");
-const mensagemErro = document.getElementById("mensagemErro");
+const loginForm =
+    document.getElementById("loginForm");
+
+const mensagemErro =
+    document.getElementById("mensagemErro");
+
+const btnLogin =
+    loginForm.querySelector(
+        'button[type="submit"]'
+    );
+
+
+let loginEmAndamento = false;
+
+
+// ======================================================
+// EXIBIR MENSAGEM DE ERRO
+// ======================================================
 
 function mostrarErro(mensagem) {
+
     if (mensagemErro) {
-        mensagemErro.textContent = mensagem;
+
+        mensagemErro.textContent =
+            mensagem;
+
     } else {
+
         alert(mensagem);
     }
 }
 
-loginForm.addEventListener("submit", async function (event) {
 
-    event.preventDefault();
+// ======================================================
+// FORMULÁRIO DE LOGIN
+// ======================================================
 
-    const email = document
-        .getElementById("email")
-        .value
-        .trim();
+loginForm.addEventListener(
+    "submit",
+    async function (event) {
 
-    const senha = document
-        .getElementById("senha")
-        .value;
+        event.preventDefault();
 
-    if (mensagemErro) {
-        mensagemErro.textContent = "";
-    }
 
-    try {
+        // Impede múltiplos envios
+        if (loginEmAndamento) {
+            return;
+        }
 
-        const resposta = await fetch("/api/login", {
-            method: "POST",
 
-            headers: {
-                "Content-Type": "application/json"
-            },
+        const email =
+            document
+                .getElementById("email")
+                .value
+                .trim();
 
-            body: JSON.stringify({
-                email: email,
-                senha: senha
-            })
-        });
+        const senha =
+            document
+                .getElementById("senha")
+                .value;
 
-        const dados = await resposta.json();
 
-        if (!resposta.ok) {
+        if (mensagemErro) {
+
+            mensagemErro.textContent = "";
+        }
+
+
+        // ==================================================
+        // VALIDAÇÃO DOS CAMPOS
+        // ==================================================
+
+        if (!email || !senha) {
+
             mostrarErro(
-                dados.mensagem ||
-                "E-mail ou senha inválidos."
+                "Preencha o e-mail e a senha."
             );
 
             return;
         }
 
-        // Guarda a informação de que o usuário está autenticado
-        sessionStorage.setItem(
-            "usuarioLogado",
-            "true"
-        );
 
-        // Guarda os dados retornados pela API
-        sessionStorage.setItem(
-            "usuario",
-            JSON.stringify(dados.usuario)
-        );
+        try {
 
-        // Envia o usuário para o dashboard
-        window.location.href = "dashboard.html";
+            // ==================================================
+            // ESTADO DE CARREGAMENTO
+            // ==================================================
 
-    } catch (erro) {
+            loginEmAndamento = true;
 
-        console.error(
-            "Erro ao conectar com a API:",
-            erro
-        );
+            btnLogin.disabled = true;
 
-        mostrarErro(
-            "Não foi possível conectar ao servidor."
-        );
+            btnLogin.textContent =
+                "Entrando...";
+
+
+            // ==================================================
+            // AUTENTICAÇÃO COM AXIOS
+            // ==================================================
+
+            const resposta =
+                await api.post(
+                    "/login",
+                    {
+                        email: email,
+                        senha: senha
+                    }
+                );
+
+
+            const dados =
+                resposta.data;
+
+
+            // ==================================================
+            // ARMAZENA DADOS DO USUÁRIO
+            // ==================================================
+
+            sessionStorage.setItem(
+                "usuarioLogado",
+                "true"
+            );
+
+            sessionStorage.setItem(
+                "usuario",
+                JSON.stringify(
+                    dados.usuario
+                )
+            );
+
+
+            // ==================================================
+            // REDIRECIONA PARA O DASHBOARD
+            // ==================================================
+
+            window.location.href =
+                "dashboard.html";
+
+
+        } catch (erro) {
+
+            console.error(
+                "Erro ao realizar login:",
+                erro
+            );
+
+
+            // ==================================================
+            // ERRO RETORNADO PELA API
+            // ==================================================
+
+            if (
+                erro.response &&
+                erro.response.data
+            ) {
+
+                mostrarErro(
+                    erro.response.data.mensagem ||
+                    "E-mail ou senha inválidos."
+                );
+
+                return;
+            }
+
+
+            // ==================================================
+            // ERRO DE COMUNICAÇÃO
+            // ==================================================
+
+            mostrarErro(
+                "Não foi possível conectar ao servidor."
+            );
+
+
+        } finally {
+
+            // ==================================================
+            // RESTAURA O BOTÃO
+            // ==================================================
+
+            loginEmAndamento = false;
+
+            btnLogin.disabled = false;
+
+            btnLogin.textContent =
+                "Entrar";
+        }
     }
-});
+);
